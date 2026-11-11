@@ -86,7 +86,7 @@ const Login = () => {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
             {/* Email */}
             <div>
               <label
@@ -120,9 +120,20 @@ const Login = () => {
                 <i className="bi bi-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
                 <input
                   id="login-password"
-                  type={showPassword ? "text" : "password"}
+                  type="text"
                   name="password"
-                  className="w-full pl-10 pr-11 py-2.5 rounded-lg bg-slate-50 border border-slate-200 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 focus:outline-none text-sm text-slate-900 placeholder-slate-400 transition-all"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  style={
+                    !showPassword && formData.password
+                      ? { WebkitTextSecurity: "disc" }
+                      : undefined
+                  }
+                  className={`w-full pl-10 pr-11 py-2.5 rounded-lg bg-slate-50 border border-slate-200 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 focus:outline-none text-sm text-slate-900 placeholder-slate-400 transition-all ${
+                    !showPassword && formData.password ? "password-masked" : ""
+                  }`}
                   placeholder="Enter your password"
                   value={formData.password}
                   onChange={handleChange}

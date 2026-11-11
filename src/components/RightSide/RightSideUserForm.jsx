@@ -167,7 +167,7 @@ export const RightSideUserForm = ({ role, setRole }) => {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} autoComplete="off">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label
@@ -214,10 +214,21 @@ export const RightSideUserForm = ({ role, setRole }) => {
             <div className="relative flex items-center">
               <input
                 id="reg-password"
-                type={showPassword ? "text" : "password"}
+                type="text"
                 name="password"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                style={
+                  !showPassword && formData.password
+                    ? { WebkitTextSecurity: "disc" }
+                    : undefined
+                }
                 value={formData.password}
-                className="w-full pl-3.5 pr-10 py-2.5 rounded-lg bg-slate-50 border border-slate-200 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 focus:outline-none text-sm text-slate-900 placeholder-slate-400"
+                className={`w-full pl-3.5 pr-10 py-2.5 rounded-lg bg-slate-50 border border-slate-200 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 focus:outline-none text-sm text-slate-900 placeholder-slate-400 ${
+                  !showPassword && formData.password ? "password-masked" : ""
+                }`}
                 placeholder="Enter your password"
                 onChange={handleChange}
                 required
@@ -245,10 +256,23 @@ export const RightSideUserForm = ({ role, setRole }) => {
             <div className="relative flex items-center">
               <input
                 id="reg-confirm-password"
-                type={showConfirmPassword ? "text" : "password"}
+                type="text"
                 name="confirmPassword"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                style={
+                  !showConfirmPassword && formData.confirmPassword
+                    ? { WebkitTextSecurity: "disc" }
+                    : undefined
+                }
                 value={formData.confirmPassword}
-                className="w-full pl-3.5 pr-10 py-2.5 rounded-lg bg-slate-50 border border-slate-200 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 focus:outline-none text-sm text-slate-900 placeholder-slate-400"
+                className={`w-full pl-3.5 pr-10 py-2.5 rounded-lg bg-slate-50 border border-slate-200 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 focus:outline-none text-sm text-slate-900 placeholder-slate-400 ${
+                  !showConfirmPassword && formData.confirmPassword
+                    ? "password-masked"
+                    : ""
+                }`}
                 placeholder="Confirm your password"
                 onChange={handleChange}
                 required

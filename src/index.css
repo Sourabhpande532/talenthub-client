@@ -72,6 +72,12 @@ input::-ms-clear {
   height: 0;
 }
 
+/* Mask password inputs via CSS so Chrome Password Manager does not trigger data-breach popups */
+input.password-masked {
+  -webkit-text-security: disc;
+  text-security: disc;
+}
+
 /* Image responsiveness */
 img {
   max-width: 100%;
