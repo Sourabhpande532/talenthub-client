@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
-import { setUser } from "../../features/auth/authSlice";
 import { fetchProfile, updateProfile } from "../../features/user/userSlice";
 import {
   isValidOptionalUrl,
@@ -31,6 +30,17 @@ const Profile = () => {
 
   const [isEditing, setIsEditing] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const savedRawAvatarSrc =
+    user?.role === "Recruiter" ? user?.companyLogo : user?.photo;
+  const draftRawAvatarSrc =
+    user?.role === "Recruiter" ? formData.companyLogo : formData.photo;
+  const targetAvatarSrc = resolveImageUrl(
+    isEditing ? draftRawAvatarSrc : savedRawAvatarSrc,
+  );
+  const [verifiedAvatarSrc, setVerifiedAvatarSrc] = useState(() =>
+    resolveImageUrl(savedRawAvatarSrc),
+  );
+  const failedUrlRef = useRef("");
 
   const syncFormWithUser = (targetUser) => {
     if (!targetUser) return;
@@ -49,7 +59,6 @@ const Profile = () => {
       aboutCompany: targetUser.aboutCompany || "",
       resume: targetUser.resume || "",
     });
-    setImgError(false);
   };
 
   useEffect(() => {
@@ -62,6 +71,67 @@ const Profile = () => {
     }
   }, [user, isEditing]);
 
+  useEffect(() => {
+    const trimmedDraft =
+      typeof draftRawAvatarSrc === "string" ? draftRawAvatarSrc.trim() : "";
+
+    if (!targetAvatarSrc) {
+      if (!isEditing || !trimmedDraft) {
+        setVerifiedAvatarSrc("");
+        setImgError(false);
+      }
+      return;
+    }
+
+    if (targetAvatarSrc === verifiedAvatarSrc && !imgError) {
+      return;
+    }
+
+    if (failedUrlRef.current === targetAvatarSrc) {
+      if (!isEditing) {
+        setVerifiedAvatarSrc("");
+        setImgError(true);
+      }
+      return;
+    }
+
+    let cancelled = false;
+    const delay = isEditing ? 450 : 0;
+
+    const timerId = setTimeout(() => {
+      const img = new window.Image();
+      img.referrerPolicy = "no-referrer";
+      img.onload = () => {
+        if (!cancelled) {
+          failedUrlRef.current = "";
+          setVerifiedAvatarSrc(targetAvatarSrc);
+          setImgError(false);
+        }
+      };
+      img.onerror = () => {
+        if (!cancelled) {
+          failedUrlRef.current = targetAvatarSrc;
+          if (!isEditing) {
+            setVerifiedAvatarSrc("");
+            setImgError(true);
+          }
+        }
+      };
+      img.src = targetAvatarSrc;
+    }, delay);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timerId);
+    };
+  }, [
+    targetAvatarSrc,
+    isEditing,
+    draftRawAvatarSrc,
+    verifiedAvatarSrc,
+    imgError,
+  ]);
+
   const handleCancelEdit = () => {
     syncFormWithUser(user);
     setIsEditing(false);
@@ -69,9 +139,6 @@ const Profile = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    if (name === "photo" || name === "companyLogo") {
-      setImgError(false);
-    }
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -123,10 +190,7 @@ const Profile = () => {
 
     const res = await dispatch(updateProfile(payload));
     if (updateProfile.fulfilled.match(res)) {
-      dispatch(setUser(res.payload));
-      setImgError(false);
       setIsEditing(false);
-      dispatch(fetchProfile());
     }
   };
 
@@ -142,14 +206,6 @@ const Profile = () => {
   };
 
   const strength = getProfileStrength();
-  const rawAvatarSrc = isEditing
-    ? user?.role === "Recruiter"
-      ? formData.companyLogo
-      : formData.photo
-    : user?.role === "Recruiter"
-      ? user?.companyLogo || formData.companyLogo
-      : user?.photo || formData.photo;
-  const avatarSrc = resolveImageUrl(rawAvatarSrc);
 
   const inputClass = (editable) =>
     `w-full px-4 py-2.5 rounded-xl text-sm transition-all ${
@@ -183,17 +239,21 @@ const Profile = () => {
                   <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#14b8a6_1px,transparent_1px)] [background-size:16px_16px]"></div>
                 </div>
                 <div className="px-6 pb-6 text-center relative">
-                  <div className="-mt-12 mb-3 inline-flex">
-                    {avatarSrc && !imgError ? (
+                  <div className="w-24 h-24 mx-auto -mt-12 mb-3 rounded-2xl border-4 border-white shadow-md overflow-hidden bg-teal-600 flex items-center justify-center">
+                    {verifiedAvatarSrc && !imgError ? (
                       <img
-                        src={avatarSrc}
+                        src={verifiedAvatarSrc}
                         alt={user?.name}
                         referrerPolicy="no-referrer"
-                        onError={() => setImgError(true)}
-                        className="w-24 h-24 rounded-2xl object-cover border-4 border-white shadow-md bg-white"
+                        onError={() => {
+                          failedUrlRef.current = verifiedAvatarSrc;
+                          setImgError(true);
+                          setVerifiedAvatarSrc("");
+                        }}
+                        className="w-full h-full object-cover bg-white block"
                       />
                     ) : (
-                      <div className="w-24 h-24 rounded-2xl bg-teal-600 text-white border-4 border-white shadow-md flex items-center justify-center text-3xl font-extrabold">
+                      <div className="w-full h-full bg-teal-600 text-white flex items-center justify-center text-3xl font-extrabold select-none">
                         {user?.name?.charAt(0).toUpperCase() || "U"}
                       </div>
                     )}

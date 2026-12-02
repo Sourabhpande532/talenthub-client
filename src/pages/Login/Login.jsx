@@ -32,9 +32,13 @@ function useLogin() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
-      toast.error("Please enter a valid email address.");
+    const trimmedEmail = formData.email.trim();
+    const emailRegex =
+      /^[a-zA-Z0-9_%+-]+(?:\.[a-zA-Z0-9_%+-]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+com$/i;
+    if (!emailRegex.test(trimmedEmail)) {
+      toast.error(
+        "Please enter a valid .com email address (e.g., name@example.com).",
+      );
       return;
     }
     if (formData.password.length < 6) {
@@ -42,11 +46,11 @@ function useLogin() {
       return;
     }
     if (rememberMe) {
-      localStorage.setItem("remembered_email", formData.email.trim());
+      localStorage.setItem("remembered_email", trimmedEmail);
     } else {
       localStorage.removeItem("remembered_email");
     }
-    dispatch(loginUser(formData));
+    dispatch(loginUser({ ...formData, email: trimmedEmail }));
   };
   return {
     formData,

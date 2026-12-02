@@ -55,9 +55,13 @@ export const RightSideUserForm = ({ role, setRole }) => {
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
-      toast.error("Please enter a valid email address.");
+    const trimmedEmail = formData.email.trim();
+    const emailRegex =
+      /^[a-zA-Z0-9_%+-]+(?:\.[a-zA-Z0-9_%+-]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+com$/i;
+    if (!emailRegex.test(trimmedEmail)) {
+      toast.error(
+        "Please enter a valid .com email address (e.g., name@example.com).",
+      );
       return;
     }
 
@@ -73,7 +77,7 @@ export const RightSideUserForm = ({ role, setRole }) => {
 
     const payload = {
       name: formData.name,
-      email: formData.email,
+      email: trimmedEmail,
       password: formData.password,
       role: role,
     };

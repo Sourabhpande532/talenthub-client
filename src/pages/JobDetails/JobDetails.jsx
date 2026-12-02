@@ -34,6 +34,161 @@ const formatExperience = (exp) => {
   return `${exp} Yrs`;
 };
 
+const COMPANY_RECRUITER_PROFILES = {
+  google: {
+    name: "Ananya Verma",
+    email: "careers@google.com",
+    website: "https://careers.google.com",
+    aboutCompany:
+      "Google builds products and cloud platforms that organize the world's information and make it universally accessible.",
+  },
+  microsoft: {
+    name: "Rohan Deshmukh",
+    email: "hiring@microsoft.com",
+    website: "https://careers.microsoft.com",
+    aboutCompany:
+      "Microsoft empowers every person and organization on the planet to achieve more through cloud, AI, and productivity tools.",
+  },
+  amazon: {
+    name: "Karthik Nair",
+    email: "talent@amazon.com",
+    website: "https://www.amazon.jobs",
+    aboutCompany:
+      "Amazon builds customer-obsessed global retail, cloud (AWS), and logistics technologies at planetary scale.",
+  },
+  infosys: {
+    name: "Meera Krishnan",
+    email: "recruitment@infosys.com",
+    website: "https://www.infosys.com/careers",
+    aboutCompany:
+      "Infosys is a global leader in next-generation digital services, engineering, and enterprise consulting.",
+  },
+  accenture: {
+    name: "Vikram Malhotra",
+    email: "talent@accenture.com",
+    website: "https://www.accenture.com/in-en/careers",
+    aboutCompany:
+      "Accenture is a global professional services company with leading capabilities in cloud, digital, and security.",
+  },
+  github: {
+    name: "Elena Martinez",
+    email: "careers@github.com",
+    website: "https://github.com/about/careers",
+    aboutCompany:
+      "GitHub is the world's leading AI-powered developer platform for building, scaling, and delivering secure software.",
+  },
+  swiggy: {
+    name: "Siddharth Rao",
+    email: "hiring@swiggy.com",
+    website: "https://careers.swiggy.com",
+    aboutCompany:
+      "Swiggy is India's leading on-demand convenience platform transforming food delivery and quick commerce.",
+  },
+  zomato: {
+    name: "Neha Kapoor",
+    email: "careers@zomato.com",
+    website: "https://www.zomato.com/careers",
+    aboutCompany:
+      "Zomato connects millions of customers with restaurants and hyperlocal delivery across India.",
+  },
+  razorpay: {
+    name: "Arjun Menon",
+    email: "talent@razorpay.com",
+    website: "https://razorpay.com/jobs",
+    aboutCompany:
+      "Razorpay powers digital payments and business banking infrastructure for millions of businesses across India.",
+  },
+  flipkart: {
+    name: "Priya Iyer",
+    email: "careers@flipkart.com",
+    website: "https://www.flipkartcareers.com",
+    aboutCompany:
+      "Flipkart is India's homegrown e-commerce marketplace serving hundreds of millions of customers nationwide.",
+  },
+  atlassian: {
+    name: "Daniel Brooks",
+    email: "careers@atlassian.com",
+    website: "https://www.atlassian.com/company/careers",
+    aboutCompany:
+      "Atlassian builds collaboration and developer software including Jira, Confluence, and Bitbucket.",
+  },
+  wipro: {
+    name: "Deepak Kulkarni",
+    email: "talent@wipro.com",
+    website: "https://careers.wipro.com",
+    aboutCompany:
+      "Wipro is a leading technology services and consulting company building innovative digital solutions globally.",
+  },
+  adobe: {
+    name: "Kavya Sharma",
+    email: "careers@adobe.com",
+    website: "https://www.adobe.com/careers.html",
+    aboutCompany:
+      "Adobe empowers creators and enterprises worldwide with digital media and digital experience platforms.",
+  },
+  stripe: {
+    name: "Maya Patel",
+    email: "jobs@stripe.com",
+    website: "https://stripe.com/jobs",
+    aboutCompany:
+      "Stripe builds programmable financial infrastructure for the internet economy.",
+  },
+  capgemini: {
+    name: "Rahul Joshi",
+    email: "careers@capgemini.com",
+    website: "https://www.capgemini.com/careers",
+    aboutCompany:
+      "Capgemini partners with global enterprises to transform and manage their business through technology.",
+  },
+  "sarvam ai": {
+    name: "Aditi Subramanian",
+    email: "careers@sarvamai.com",
+    website: "https://www.sarvam.ai",
+    aboutCompany:
+      "Sarvam AI builds sovereign, full-stack generative AI models and platforms tailored for India.",
+  },
+};
+
+const resolveRecruiterDetails = (job, companyName, isOwnRecruiterJob, user) => {
+  const normalize = (val) => (val || "").trim().toLowerCase();
+  const recruiter = job?.recruiter;
+  const recruiterNameRaw = recruiter?.name?.trim() || "";
+  const recruiterEmailRaw = recruiter?.email?.trim() || "";
+  const recruiterCompanyRaw = recruiter?.companyName?.trim() || "";
+  const jobCompanyRaw = (job?.company || job?.companyName || "").trim();
+
+  const isLegacySeedRecruiter =
+    normalize(recruiterNameRaw) === "jobby george" ||
+    normalize(recruiterEmailRaw) === "jobby@email.com";
+
+  const isCompanyMismatch =
+    Boolean(jobCompanyRaw && recruiterCompanyRaw) &&
+    normalize(jobCompanyRaw) !== normalize(recruiterCompanyRaw);
+
+  if (!recruiter || isLegacySeedRecruiter || isCompanyMismatch) {
+    const matchedProfile = COMPANY_RECRUITER_PROFILES[normalize(companyName)];
+    return {
+      name: matchedProfile?.name || `${companyName} Hiring Team`,
+      companyName,
+      email: matchedProfile?.email || "",
+      aboutCompany: matchedProfile?.aboutCompany || "",
+      website: normalizeOptionalUrl(matchedProfile?.website || ""),
+      companyLogo: "",
+    };
+  }
+
+  return {
+    name: recruiterNameRaw || `${companyName} Hiring Team`,
+    companyName: jobCompanyRaw || recruiterCompanyRaw || companyName,
+    email: recruiterEmailRaw,
+    aboutCompany: recruiter.aboutCompany || "",
+    website: normalizeOptionalUrl(recruiter.website),
+    companyLogo: resolveImageUrl(
+      recruiter.companyLogo || (isOwnRecruiterJob ? user?.companyLogo : ""),
+    ),
+  };
+};
+
 const JobDetails = () => {
   const { id } = useParams();
   const dispatch = useDispatch();
@@ -73,7 +228,7 @@ const JobDetails = () => {
 
   useEffect(() => {
     setLogoError(false);
-  }, [currentJob?.recruiter?.companyLogo]);
+  }, [currentJob?._id, currentJob?.recruiter?.companyLogo]);
 
   useEffect(() => {
     if (Array.isArray(appliedJobs) && id) {
@@ -194,11 +349,14 @@ const JobDetails = () => {
     currentJob.recruiter &&
     (currentJob.recruiter._id === user._id ||
       currentJob.recruiter === user._id);
-  const companyLogo = resolveImageUrl(
-    currentJob.recruiter?.companyLogo ||
-      (isOwnRecruiterJob ? user?.companyLogo : ""),
+  const recruiterDetails = resolveRecruiterDetails(
+    currentJob,
+    companyName,
+    isOwnRecruiterJob,
+    user,
   );
-  const companyWebsite = normalizeOptionalUrl(currentJob.recruiter?.website);
+  const companyLogo = recruiterDetails.companyLogo;
+  const companyWebsite = recruiterDetails.website;
 
   const cleanSkills = Array.isArray(currentJob.skills)
     ? currentJob.skills
@@ -569,29 +727,27 @@ const JobDetails = () => {
                     />
                   ) : (
                     <div className="w-11 h-11 rounded-xl bg-navy-900 text-white font-display font-bold text-base flex items-center justify-center flex-shrink-0">
-                      {currentJob.recruiter?.name
-                        ? currentJob.recruiter.name.charAt(0).toUpperCase()
-                        : companyName.charAt(0).toUpperCase()}
+                      {recruiterDetails.name.charAt(0).toUpperCase()}
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
                     <h4 className="font-display text-sm font-bold text-slate-900 truncate m-0">
-                      {currentJob.recruiter?.name || "Hiring Manager"}
+                      {recruiterDetails.name}
                     </h4>
                     <p className="text-xs text-slate-500 truncate m-0 mt-0.5">
-                      {currentJob.recruiter?.companyName || companyName}
+                      {recruiterDetails.companyName}
                     </p>
-                    {currentJob.recruiter?.email && (
+                    {recruiterDetails.email && (
                       <p className="text-xs text-slate-500 break-all sm:truncate m-0 mt-0.5">
-                        {currentJob.recruiter.email}
+                        {recruiterDetails.email}
                       </p>
                     )}
                   </div>
                 </div>
 
-                {currentJob.recruiter?.aboutCompany && (
+                {recruiterDetails.aboutCompany && (
                   <p className="text-xs text-slate-600 leading-relaxed break-words mb-3">
-                    {currentJob.recruiter.aboutCompany}
+                    {recruiterDetails.aboutCompany}
                   </p>
                 )}
 
