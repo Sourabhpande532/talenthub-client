@@ -3,7 +3,10 @@ import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import { fetchProfile, updateProfile } from "../../features/user/userSlice";
 import {
+  clearImageFailed,
+  hasImageFailed,
   isValidOptionalUrl,
+  markImageFailed,
   normalizeOptionalUrl,
   resolveImageUrl,
 } from "../../utils/urlHelper";
@@ -29,7 +32,6 @@ const Profile = () => {
   });
 
   const [isEditing, setIsEditing] = useState(false);
-  const [imgError, setImgError] = useState(false);
   const savedRawAvatarSrc =
     user?.role === "Recruiter" ? user?.companyLogo : user?.photo;
   const draftRawAvatarSrc =
@@ -37,8 +39,12 @@ const Profile = () => {
   const targetAvatarSrc = resolveImageUrl(
     isEditing ? draftRawAvatarSrc : savedRawAvatarSrc,
   );
+  const resolvedSavedAvatar = resolveImageUrl(savedRawAvatarSrc);
+  const [imgError, setImgError] = useState(() =>
+    hasImageFailed(resolvedSavedAvatar),
+  );
   const [verifiedAvatarSrc, setVerifiedAvatarSrc] = useState(() =>
-    resolveImageUrl(savedRawAvatarSrc),
+    hasImageFailed(resolvedSavedAvatar) ? "" : resolvedSavedAvatar,
   );
   const failedUrlRef = useRef("");
 
@@ -87,7 +93,10 @@ const Profile = () => {
       return;
     }
 
-    if (failedUrlRef.current === targetAvatarSrc) {
+    if (
+      failedUrlRef.current === targetAvatarSrc ||
+      (!isEditing && hasImageFailed(targetAvatarSrc))
+    ) {
       if (!isEditing) {
         setVerifiedAvatarSrc("");
         setImgError(true);
@@ -104,6 +113,7 @@ const Profile = () => {
       img.onload = () => {
         if (!cancelled) {
           failedUrlRef.current = "";
+          clearImageFailed(targetAvatarSrc);
           setVerifiedAvatarSrc(targetAvatarSrc);
           setImgError(false);
         }
@@ -111,6 +121,7 @@ const Profile = () => {
       img.onerror = () => {
         if (!cancelled) {
           failedUrlRef.current = targetAvatarSrc;
+          markImageFailed(targetAvatarSrc);
           if (!isEditing) {
             setVerifiedAvatarSrc("");
             setImgError(true);
@@ -247,6 +258,7 @@ const Profile = () => {
                         referrerPolicy="no-referrer"
                         onError={() => {
                           failedUrlRef.current = verifiedAvatarSrc;
+                          markImageFailed(verifiedAvatarSrc);
                           setImgError(true);
                           setVerifiedAvatarSrc("");
                         }}

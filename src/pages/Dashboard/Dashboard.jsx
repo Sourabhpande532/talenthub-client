@@ -18,15 +18,20 @@ import ApplicantCard from "../../components/ApplicantCard/ApplicantCard";
 import AIAssistantModal from "../../components/AIAssistantModal/AIAssistantModal";
 import { setUser } from "../../features/auth/authSlice";
 import { clearAIResults } from "../../features/ai/aiSlice";
-import { resolveImageUrl } from "../../utils/urlHelper";
+import {
+  hasImageFailed,
+  markImageFailed,
+  resolveImageUrl,
+  resolveJobCompanyLogo,
+} from "../../utils/urlHelper";
 import "./Dashboard.css";
 
 const CompanyBadge = ({ logoUrl, companyName, size = "w-10 h-10" }) => {
-  const [err, setErr] = useState(false);
   const resolved = resolveImageUrl(logoUrl);
+  const [err, setErr] = useState(() => hasImageFailed(resolved));
 
   useEffect(() => {
-    setErr(false);
+    setErr(hasImageFailed(resolved));
   }, [resolved]);
 
   if (resolved && !err) {
@@ -35,7 +40,10 @@ const CompanyBadge = ({ logoUrl, companyName, size = "w-10 h-10" }) => {
         src={resolved}
         alt={companyName || "Company"}
         referrerPolicy="no-referrer"
-        onError={() => setErr(true)}
+        onError={() => {
+          markImageFailed(resolved);
+          setErr(true);
+        }}
         className={`${size} rounded-xl object-cover border border-slate-200 bg-white shrink-0`}
       />
     );
@@ -65,15 +73,16 @@ const Dashboard = () => {
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
   const [selectedJobForApplicants, setSelectedJobForApplicants] = useState("recent");
   const [applicantStatusFilter, setApplicantStatusFilter] = useState("All");
-  const [headerImgError, setHeaderImgError] = useState(false);
-  const [enrichedApplicantsMap, setEnrichedApplicantsMap] = useState({});
-
   const userAvatarUrl = resolveImageUrl(
     user?.role === "Recruiter" ? user?.companyLogo : user?.photo,
   );
+  const [headerImgError, setHeaderImgError] = useState(() =>
+    hasImageFailed(userAvatarUrl),
+  );
+  const [enrichedApplicantsMap, setEnrichedApplicantsMap] = useState({});
 
   useEffect(() => {
-    setHeaderImgError(false);
+    setHeaderImgError(hasImageFailed(userAvatarUrl));
   }, [userAvatarUrl]);
 
   useEffect(() => {
@@ -221,7 +230,10 @@ const Dashboard = () => {
                 src={userAvatarUrl}
                 alt={user?.companyName || user?.name || "Company Logo"}
                 referrerPolicy="no-referrer"
-                onError={() => setHeaderImgError(true)}
+                onError={() => {
+                  markImageFailed(userAvatarUrl);
+                  setHeaderImgError(true);
+                }}
                 className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-white shadow-md bg-white shrink-0"
               />
             ) : (
@@ -680,7 +692,10 @@ const Dashboard = () => {
                 src={userAvatarUrl}
                 alt={user?.name || "Applicant"}
                 referrerPolicy="no-referrer"
-                onError={() => setHeaderImgError(true)}
+                onError={() => {
+                  markImageFailed(userAvatarUrl);
+                  setHeaderImgError(true);
+                }}
                 className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-white shadow-md bg-white shrink-0"
               />
             ) : (
@@ -784,7 +799,7 @@ const Dashboard = () => {
                       app.job?.companyName ||
                       (app.job?.recruiter && app.job.recruiter.companyName) ||
                       "Company";
-                    const companyLogo = app.job?.recruiter?.companyLogo;
+                    const companyLogo = resolveJobCompanyLogo(app.job, user);
                     return (
                       <div
                         key={app._id}
@@ -871,7 +886,10 @@ const Dashboard = () => {
                           (app.job?.recruiter &&
                             app.job.recruiter.companyName) ||
                           "Company";
-                        const companyLogo = app.job?.recruiter?.companyLogo;
+                        const companyLogo = resolveJobCompanyLogo(
+                          app.job,
+                          user,
+                        );
                         return (
                           <tr
                             key={app._id}
@@ -987,7 +1005,7 @@ const Dashboard = () => {
                       : "View details to see company";
                   const companyLogo =
                     typeof job === "object"
-                      ? job.recruiter?.companyLogo
+                      ? resolveJobCompanyLogo(job, user)
                       : "";
                   const location =
                     typeof job === "object" && job.location ? job.location : null;

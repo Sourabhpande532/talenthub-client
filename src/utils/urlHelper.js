@@ -1,7 +1,28 @@
+const PLACEHOLDER_HOST_REGEX =
+  /^(?:(?:[a-z0-9-]+\.)*example\.(?:com|org|net)|(?:[a-z0-9-]+\.)*(?:example|invalid|test))$/i;
+
+const failedImageUrls = new Set();
+
+export const hasImageFailed = (url) =>
+  Boolean(url && failedImageUrls.has(url));
+
+export const markImageFailed = (url) => {
+  if (url) {
+    failedImageUrls.add(url);
+  }
+};
+
+export const clearImageFailed = (url) => {
+  if (url) {
+    failedImageUrls.delete(url);
+  }
+};
+
 /**
  * Resolves an image URL (Applicant photo or Recruiter companyLogo) into a directly
  * renderable src string. Supports standard http/https URLs, data:image/* URIs,
  * blob: URLs, protocol-less domain URLs, Google Drive share links, and GitHub blob links.
+ * Rejects malformed URLs and RFC 2606 placeholder/example domains.
  */
 export const resolveImageUrl = (rawUrl) => {
   if (!rawUrl || typeof rawUrl !== "string") return "";
@@ -26,6 +47,20 @@ export const resolveImageUrl = (rawUrl) => {
     } else {
       return "";
     }
+  }
+
+  try {
+    const parsed = new URL(normalized);
+    const hostname = (parsed.hostname || "").toLowerCase();
+    if (
+      !hostname ||
+      (hostname !== "localhost" && !hostname.includes(".")) ||
+      PLACEHOLDER_HOST_REGEX.test(hostname)
+    ) {
+      return "";
+    }
+  } catch {
+    return "";
   }
 
   // Convert Google Drive share/view links into direct embeddable image URLs
@@ -55,6 +90,33 @@ export const resolveImageUrl = (rawUrl) => {
   }
 
   return normalized;
+};
+
+/**
+ * Resolves a job's company logo only when the recruiter's company matches the job's company
+ * (preventing mismatched legacy/seeded recruiter logos from showing on other companies' roles).
+ */
+export const resolveJobCompanyLogo = (job, currentUser) => {
+  const jobCompany = (job?.company || job?.companyName || "").trim();
+  const recruiterCompany = (job?.recruiter?.companyName || "").trim();
+  const isCompanyMismatch =
+    Boolean(jobCompany && recruiterCompany) &&
+    jobCompany.toLowerCase() !== recruiterCompany.toLowerCase();
+
+  if (isCompanyMismatch) {
+    return "";
+  }
+
+  const isOwnRecruiterJob =
+    currentUser?.role === "Recruiter" &&
+    job?.recruiter &&
+    (job.recruiter._id === currentUser._id ||
+      job.recruiter === currentUser._id);
+
+  return resolveImageUrl(
+    job?.recruiter?.companyLogo ||
+      (isOwnRecruiterJob ? currentUser?.companyLogo : ""),
+  );
 };
 
 /**

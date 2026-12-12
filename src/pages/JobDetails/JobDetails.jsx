@@ -20,6 +20,8 @@ import JobCard from "../../components/JobCard/JobCard";
 import { MarkdownRenderer } from "../../components/MarkdownRenderer/MarkdownRenderer";
 import { setUser } from "../../features/auth/authSlice";
 import {
+  hasImageFailed,
+  markImageFailed,
   normalizeOptionalUrl,
   resolveImageUrl,
 } from "../../utils/urlHelper";
@@ -208,7 +210,23 @@ const JobDetails = () => {
   const [applicationId, setApplicationId] = useState(null);
   const [applicationStatus, setApplicationStatus] = useState(null);
   const [wasWithdrawn, setWasWithdrawn] = useState(false);
-  const [logoError, setLogoError] = useState(false);
+
+  const companyName =
+    currentJob?.company ||
+    currentJob?.companyName ||
+    currentJob?.recruiter?.companyName ||
+    "Company";
+  const isOwnRecruiterJob =
+    user?.role === "Recruiter" &&
+    currentJob?.recruiter &&
+    (currentJob.recruiter._id === user._id ||
+      currentJob.recruiter === user._id);
+  const recruiterDetails = currentJob
+    ? resolveRecruiterDetails(currentJob, companyName, isOwnRecruiterJob, user)
+    : null;
+  const companyLogo = recruiterDetails?.companyLogo || "";
+  const companyWebsite = recruiterDetails?.website || "";
+  const [logoError, setLogoError] = useState(() => hasImageFailed(companyLogo));
 
   const isBookmarked = user?.bookmarks?.some(
     (b) => (typeof b === "string" ? b : b?._id) === id,
@@ -227,8 +245,8 @@ const JobDetails = () => {
   }, [dispatch, id, token, user?.role]);
 
   useEffect(() => {
-    setLogoError(false);
-  }, [currentJob?._id, currentJob?.recruiter?.companyLogo]);
+    setLogoError(hasImageFailed(companyLogo));
+  }, [currentJob?._id, companyLogo]);
 
   useEffect(() => {
     if (Array.isArray(appliedJobs) && id) {
@@ -339,25 +357,6 @@ const JobDetails = () => {
     );
   }
 
-  const companyName =
-    currentJob.company ||
-    currentJob.companyName ||
-    currentJob.recruiter?.companyName ||
-    "Company";
-  const isOwnRecruiterJob =
-    user?.role === "Recruiter" &&
-    currentJob.recruiter &&
-    (currentJob.recruiter._id === user._id ||
-      currentJob.recruiter === user._id);
-  const recruiterDetails = resolveRecruiterDetails(
-    currentJob,
-    companyName,
-    isOwnRecruiterJob,
-    user,
-  );
-  const companyLogo = recruiterDetails.companyLogo;
-  const companyWebsite = recruiterDetails.website;
-
   const cleanSkills = Array.isArray(currentJob.skills)
     ? currentJob.skills
         .flatMap((s) => (typeof s === "string" ? s.split(",") : []))
@@ -396,7 +395,10 @@ const JobDetails = () => {
                     alt={companyName}
                     referrerPolicy="no-referrer"
                     className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-slate-200 bg-slate-50 flex-shrink-0"
-                    onError={() => setLogoError(true)}
+                    onError={() => {
+                      markImageFailed(companyLogo);
+                      setLogoError(true);
+                    }}
                   />
                 ) : (
                   <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-navy-900 text-white font-display font-bold text-xl sm:text-2xl flex items-center justify-center flex-shrink-0 shadow-sm">
@@ -723,7 +725,10 @@ const JobDetails = () => {
                       alt={companyName}
                       referrerPolicy="no-referrer"
                       className="w-11 h-11 rounded-xl object-cover border border-slate-200 bg-slate-50 flex-shrink-0"
-                      onError={() => setLogoError(true)}
+                      onError={() => {
+                        markImageFailed(companyLogo);
+                        setLogoError(true);
+                      }}
                     />
                   ) : (
                     <div className="w-11 h-11 rounded-xl bg-navy-900 text-white font-display font-bold text-base flex items-center justify-center flex-shrink-0">

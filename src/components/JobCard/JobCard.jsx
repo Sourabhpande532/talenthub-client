@@ -4,7 +4,11 @@ import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import { addBookmark, removeBookmark } from "../../features/user/userSlice";
 import { setUser } from "../../features/auth/authSlice";
-import { resolveImageUrl } from "../../utils/urlHelper";
+import {
+  hasImageFailed,
+  markImageFailed,
+  resolveJobCompanyLogo,
+} from "../../utils/urlHelper";
 import "./JobCard.css";
 
 const formatExperience = (exp) => {
@@ -20,24 +24,17 @@ const JobCard = ({ job, isBookmarked, onBookmarkToggle, hideBookmark }) => {
   const dispatch = useDispatch();
   const { user, token } = useSelector((state) => state.auth);
   const [bookmarking, setBookmarking] = useState(false);
-  const [logoError, setLogoError] = useState(false);
 
   const companyName =
     job?.company ||
     job?.companyName ||
     job?.recruiter?.companyName ||
     "Company";
-  const isOwnRecruiterJob =
-    user?.role === "Recruiter" &&
-    job?.recruiter &&
-    (job.recruiter._id === user._id || job.recruiter === user._id);
-  const companyLogo = resolveImageUrl(
-    job?.recruiter?.companyLogo ||
-      (isOwnRecruiterJob ? user?.companyLogo : ""),
-  );
+  const companyLogo = resolveJobCompanyLogo(job, user);
+  const [logoError, setLogoError] = useState(() => hasImageFailed(companyLogo));
 
   useEffect(() => {
-    setLogoError(false);
+    setLogoError(hasImageFailed(companyLogo));
   }, [companyLogo]);
 
   const computedBookmarked =
@@ -106,7 +103,10 @@ const JobCard = ({ job, isBookmarked, onBookmarkToggle, hideBookmark }) => {
                 alt={companyName}
                 referrerPolicy="no-referrer"
                 className="w-11 h-11 rounded-lg object-cover border border-slate-200 flex-shrink-0 bg-slate-50"
-                onError={() => setLogoError(true)}
+                onError={() => {
+                  markImageFailed(companyLogo);
+                  setLogoError(true);
+                }}
               />
             ) : (
               <div className="w-11 h-11 rounded-lg bg-navy-50 border border-navy-100 text-navy-900 font-display font-bold text-lg flex items-center justify-center flex-shrink-0">

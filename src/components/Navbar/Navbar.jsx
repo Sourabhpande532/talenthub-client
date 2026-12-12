@@ -3,13 +3,16 @@ import { useSelector, useDispatch } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import "./Navbar.css";
 import { logout } from "../../features/auth/authSlice";
-import { resolveImageUrl } from "../../utils/urlHelper";
+import {
+  hasImageFailed,
+  markImageFailed,
+  resolveImageUrl,
+} from "../../utils/urlHelper";
 
 const Navbar = () => {
   const { token, user } = useSelector((state) => state.auth);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [avatarError, setAvatarError] = useState(false);
   const dropdownRef = useRef(null);
 
   const dispatch = useDispatch();
@@ -55,9 +58,12 @@ const Navbar = () => {
   const rawAvatarUrl =
     user?.role === "Recruiter" ? user?.companyLogo : user?.photo;
   const avatarUrl = resolveImageUrl(rawAvatarUrl);
+  const [avatarError, setAvatarError] = useState(() =>
+    hasImageFailed(avatarUrl),
+  );
 
   useEffect(() => {
-    setAvatarError(false);
+    setAvatarError(hasImageFailed(avatarUrl));
   }, [avatarUrl]);
 
   return (
@@ -161,7 +167,10 @@ const Navbar = () => {
                       alt={user?.name || "User"}
                       referrerPolicy="no-referrer"
                       className="w-8 h-8 rounded-full object-cover border border-slate-200"
-                      onError={() => setAvatarError(true)}
+                      onError={() => {
+                        markImageFailed(avatarUrl);
+                        setAvatarError(true);
+                      }}
                     />
                   ) : (
                     <div className="w-8 h-8 rounded-full bg-navy-900 text-white flex items-center justify-center font-semibold text-sm">
@@ -344,7 +353,10 @@ const Navbar = () => {
                         alt={user?.name || "User"}
                         referrerPolicy="no-referrer"
                         className="w-8 h-8 rounded-full object-cover border border-slate-200 flex-shrink-0"
-                        onError={() => setAvatarError(true)}
+                        onError={() => {
+                          markImageFailed(avatarUrl);
+                          setAvatarError(true);
+                        }}
                       />
                     ) : (
                       <div className="w-8 h-8 rounded-full bg-navy-900 text-white flex items-center justify-center font-semibold text-sm flex-shrink-0">

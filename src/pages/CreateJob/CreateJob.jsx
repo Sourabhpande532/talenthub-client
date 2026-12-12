@@ -12,7 +12,11 @@ import {
   fetchJobById,
   updateJob,
 } from "../../features/jobs/jobSlice";
-import { resolveImageUrl } from "../../utils/urlHelper";
+import {
+  hasImageFailed,
+  markImageFailed,
+  resolveImageUrl,
+} from "../../utils/urlHelper";
 
 const CreateJob = () => {
   const { id } = useParams();
@@ -21,7 +25,6 @@ const CreateJob = () => {
   const todayStr = new Date().toISOString().split("T")[0];
 
   const { user } = useSelector((state) => state.auth);
-  const [logoError, setLogoError] = useState(false);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -45,9 +48,12 @@ const CreateJob = () => {
   const companyLogoUrl = resolveImageUrl(
     (isEditing && currentJob?.recruiter?.companyLogo) || user?.companyLogo,
   );
+  const [logoError, setLogoError] = useState(() =>
+    hasImageFailed(companyLogoUrl),
+  );
 
   useEffect(() => {
-    setLogoError(false);
+    setLogoError(hasImageFailed(companyLogoUrl));
   }, [companyLogoUrl]);
 
   useEffect(() => {
@@ -179,7 +185,10 @@ const CreateJob = () => {
                   src={companyLogoUrl}
                   alt={formData.company || user?.companyName || "Company Logo"}
                   referrerPolicy="no-referrer"
-                  onError={() => setLogoError(true)}
+                  onError={() => {
+                    markImageFailed(companyLogoUrl);
+                    setLogoError(true);
+                  }}
                   className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border border-white/20 bg-white flex-shrink-0 shadow-sm"
                 />
               ) : (

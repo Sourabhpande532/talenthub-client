@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
+  hasImageFailed,
+  markImageFailed,
   normalizeOptionalUrl,
   resolveImageUrl,
 } from "../../utils/urlHelper";
@@ -7,12 +9,14 @@ import "./ApplicantCard.css";
 
 const ApplicantCard = ({ application, onStatusChange }) => {
   const [updatingStatus, setUpdatingStatus] = useState(null);
-  const [imgError, setImgError] = useState(false);
   const applicant = application?.applicant || {};
   const applicantPhoto = resolveImageUrl(applicant?.photo);
+  const [imgError, setImgError] = useState(() =>
+    hasImageFailed(applicantPhoto),
+  );
 
   useEffect(() => {
-    setImgError(false);
+    setImgError(hasImageFailed(applicantPhoto));
   }, [applicantPhoto]);
 
   const resumeUrl = normalizeOptionalUrl(
@@ -62,7 +66,10 @@ const ApplicantCard = ({ application, onStatusChange }) => {
               alt={applicant?.name || "Candidate"}
               referrerPolicy="no-referrer"
               className="w-12 h-12 rounded-full object-cover border border-slate-200 flex-shrink-0 bg-slate-50"
-              onError={() => setImgError(true)}
+              onError={() => {
+                markImageFailed(applicantPhoto);
+                setImgError(true);
+              }}
             />
           ) : (
             <div className="w-12 h-12 rounded-full bg-navy-900 text-white font-display font-bold text-lg flex items-center justify-center flex-shrink-0">

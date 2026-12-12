@@ -26,6 +26,9 @@ export function useFilterMechanism(options = {}) {
     getFiltersFromParams(searchParams),
   );
 
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+
   const searchParamsRef = useRef(searchParams);
   searchParamsRef.current = searchParams;
 
@@ -99,14 +102,13 @@ export function useFilterMechanism(options = {}) {
   const handleFilterChange = useCallback(
     (e) => {
       const { name, value } = e.target;
-      setFilters((prev) => {
-        const updated = { ...prev, [name]: value };
-        // Non-search controls update the URL immediately for instant feedback
-        if (name !== "search") {
-          updateURLParams(updated);
-        }
-        return updated;
-      });
+      const updated = { ...filtersRef.current, [name]: value };
+      filtersRef.current = updated;
+      setFilters(updated);
+      // Non-search controls update the URL immediately for instant feedback
+      if (name !== "search") {
+        updateURLParams(updated);
+      }
     },
     [updateURLParams],
   );
@@ -121,8 +123,11 @@ export function useFilterMechanism(options = {}) {
       remote: "",
       sort: "latest",
     };
+    filtersRef.current = cleared;
     setFilters(cleared);
-    setSearchParams(new URLSearchParams(), { replace: true });
+    if (searchParamsRef.current.toString() !== "") {
+      setSearchParams(new URLSearchParams(), { replace: true });
+    }
   }, [setSearchParams]);
 
   return { filters, handleFilterChange, handleClearFilters, jobsList, status };
